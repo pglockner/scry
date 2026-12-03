@@ -293,7 +293,7 @@ scry_markdown_window() {
 scry_play_video() {
     local tip=""
     command -v mpv >/dev/null 2>&1 \
-        && tip="to play it as text in the terminal: mpv --vo=tct '$SCRY_FILE'"
+        && tip="to play it in the terminal: mpv --vo=tct '$SCRY_FILE' (or --vo=kitty)"
     scry_need_window "$tip"
     scry_platform_play_video "$1"
 }

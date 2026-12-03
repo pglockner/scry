@@ -68,7 +68,7 @@ every option.
 | `data`      | csv / tsv / psv                                       | visidata           | visidata                       |
 | `fzf`       | `scry --fzf` file picker                              | fzf                | fzf                            |
 | `3d`        | stl / 3mf / obj / ply / gltf / step                   | f3d (several hundred MB) | f3d                      |
-| `audio`     | audio progress, `-f` album art, ogg, mkv / webm / avi video | mpv (over 1 GB: pulls in LLVM) | mpv          |
+| `media`     | audio progress, `-f` album art, ogg, mkv / webm / avi video | mpv (over 1 GB: pulls in LLVM) | mpv          |
 | `quicklook` | rendered markdown for `scry -f` (macOS only)          | qlmarkdown (cask)  | none: Linux renders with pandoc |
 
 \* Recommended, so `--yes` installs these.
@@ -87,7 +87,7 @@ the helpers you want:
 
 ```sh
 brew bundle --file=Brewfile            # core: bat, glow, viu
-brew bundle --file=Brewfile.data       # also .fzf, .3d, .audio
+brew bundle --file=Brewfile.data       # also .fzf, .3d, .media
 ```
 
 For `quicklook`, use `./install.sh --with quicklook`, because macOS doesn't
@@ -299,9 +299,9 @@ browser that isn't a snap.
 
 Without a graphical session (`$DISPLAY` or `$WAYLAND_DISPLAY`), on a Linux
 console say, it works as over ssh: `-f` is ignored, and PDFs and videos show
-their preview in the terminal. For a video, the note suggests `mpv --vo=tct`,
-which plays it as text in the terminal. Everything that renders in the
-terminal works the same everywhere.
+their preview in the terminal. For a video, the note suggests `mpv --vo=tct`
+(or `--vo=kitty` in Kitty-capable terminals), which plays it in the terminal.
+Everything that renders in the terminal works the same everywhere.
 
 To install the Linux helpers, see [Install](#install): `./install.sh` picks
 the packages for your distro.

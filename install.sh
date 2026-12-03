@@ -30,7 +30,7 @@ linux     linux  y  documents, pdf page counts, media details, opening files in 
 data      any    n  csv / tsv / psv tables (visidata)
 fzf       any    n  scry --fzf, a file picker with live previews (fzf)
 3d        any    n  3D model previews (f3d, several hundred MB)
-audio     any    n  audio with progress, ogg, mkv / webm / avi (mpv; over 1 GB from Homebrew)
+media     any    n  audio with progress, album art, ogg, mkv / webm / avi video (mpv; over 1 GB from Homebrew)
 quicklook darwin n  rendered markdown in scry -f windows (QLMarkdown)'
 
 # What a group installs from a distro's package manager: the program scry
@@ -49,7 +49,7 @@ linux  ffprobe  ffmpeg ffmpeg-free
 data   vd       visidata
 fzf    fzf      fzf
 3d     f3d      f3d
-audio  mpv      mpv'
+media  mpv      mpv'
 
 QLMD_APPEX="/Applications/QLMarkdown.app/Contents/PlugIns/Markdown QL Extension.appex"
 
@@ -311,6 +311,7 @@ parse_with() {
     while read -r name _; do here="$here $name"; done <<< "$(list_groups)"
     [ "$WITH" = all ] && WITH="$here"
     for name in $(printf '%s' "$WITH" | tr ',' ' '); do
+        [ "$name" = audio ] && name=media   # old name of the media group
         in_list "$name" "$here" && { CHOSEN="$CHOSEN $name"; continue; }
         in_list "$name" "$every" && die "the $name helpers aren't for $SYSTEM"
         die "no helper group '$name' (see ./install.sh --help)"
