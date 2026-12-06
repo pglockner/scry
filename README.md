@@ -248,7 +248,7 @@ What each type shows:
 | CSV / TSV / PSV                   | first 30 rows as aligned columns                           |
 | zip, tar, rtf / doc / docx / odt  | file listing / converted text                              |
 | PDF, audio, video                 | a short summary (kind, size, pages or duration); nothing plays or opens |
-| Audio, with mpv installed         | the summary plus the file's tags (artist, album, title...) |
+| Audio, with plim or mpv installed | the summary plus the file's tags (artist, album, title...), from `plim --info`, else mpv |
 | Anything from a handler with no preview function | a short summary, so nothing interactive ever runs in a preview pane |
 
 `--preview` overrides `-f`, and combines with `-A`

@@ -128,14 +128,21 @@ run -e page.html;       expect_called "myed page.html" "-e html -> editor"
 run .;                  expect_out "notes.md" "dir -> ls"
 
 # --- audio: plim, else mpv, else afplay ---
-stub plim
+PLIM_INFO='case "$1" in --info) echo "Title: Silence" ;; esac'
+PLIM_NO_INFO='case "$1" in --info) echo "error: unexpected argument --info" >&2; exit 2 ;; esac'
+stub plim "$PLIM_INFO"
 run song.ogg;           expect_called "plim -- song.ogg" "audio -> plim"; expect_silent mpv "plim comes before mpv"
 run -f song.ogg;        expect_called "plim --cover=window -- song.ogg" "audio -f -> plim's cover window"
 SSH="1.2.3.4 5 6.7.8.9 22" run -f song.ogg
 expect_no_call "--cover=window" "-f audio over ssh opens no cover window"; expect_called "plim -- song.ogg" "and plays in the terminal"
-run -p song.ogg;        expect_silent plim "audio preview plays nothing"
+run -p song.ogg;        expect_out "Title: Silence" "audio preview shows plim's info"
+expect_no_call "plim -- " "and plays nothing"; expect_silent mpv "and doesn't ask mpv"
 run --doctor;           expect_out "ok       plim" "doctor checks plim"
-rm "$STUBS/mpv"
+stub plim "$PLIM_NO_INFO"   # plim 0.4.0 has no --info
+run -p song.ogg;        expect_called "mpv --ao=null" "a plim without --info: preview asks mpv"
+case "$out" in *unexpected*) bad "and plim's error isn't shown" "$out" ;; *) ok ;; esac
+rm "$STUBS/mpv"; stub afinfo 'echo "estimated duration: 1.000000 sec"'
+run -p song.ogg;        expect_out "estimated duration" "a plim without --info and no mpv: preview asks afinfo"
 run song.ogg
 expect_rc 0 "plim without mpv plays ogg"; expect_called "plim -- song.ogg" "ogg -> plim, not afplay"
 run -f song.ogg;        expect_called "plim --cover=window -- song.ogg" "-f needs no mpv with plim"
@@ -146,7 +153,7 @@ expect_rc 1 "afplay can't play ogg or mka"; expect_silent afplay "and isn't trie
 expect_out "afplay can't play Ogg or Matroska; install plim or mpv" "and scry says what plays them"
 run -f song.ogg;        expect_out "'mpv' not found" "-f audio without plim needs mpv"
 run --doctor;           expect_out "install: download it from https://github.com/pglockner/plim/releases" "doctor says where plim comes from"
-stub mpv
+stub mpv; rm "$STUBS/afinfo"
 
 # --- options ---
 run notes.md -f;        expect_called "qlmanage -p notes.md" "option after the file"
@@ -361,12 +368,18 @@ DISP="" run clip.mp4
 expect_silent mpv "no graphical session: video doesn't start a player"
 expect_out "codec_name=h264" "and shows its preview"
 expect_out "mpv --vo=tct 'clip.mp4'" "and offers terminal playback"
-stub plim
+stub plim "$PLIM_INFO"
 run song.ogg;           expect_called "plim -- song.ogg" "audio -> plim"; expect_silent mpv "plim comes before mpv"
 run -f song.ogg;        expect_called "plim --cover=window -- song.ogg" "audio -f -> plim's cover window"
 DISP="" run -f song.ogg
 expect_no_call "--cover=window" "no graphical session: no cover window"; expect_called "plim -- song.ogg" "and plim plays in the terminal"
+run -p song.ogg;        expect_out "Title: Silence" "audio preview shows plim's info"
+expect_silent mpv "and doesn't ask mpv"; expect_silent ffprobe "or ffprobe"
+stub plim "$PLIM_NO_INFO"
+run -p song.ogg;        expect_called "mpv --ao=null" "a plim without --info: preview asks mpv"
 rm "$STUBS/mpv"
+run -p song.ogg;        expect_called "ffprobe" "and ffprobe without mpv"
+case "$out" in *unexpected*) bad "and plim's error isn't shown" "$out" ;; *) ok ;; esac
 run song.ogg;           expect_called "plim -- song.ogg" "plim without mpv plays ogg"; expect_silent ffplay "and ffplay isn't needed"
 rm "$STUBS/plim"
 run clip.mp4;           expect_called "xdg-open clip.mp4" "video without mpv -> default app"
