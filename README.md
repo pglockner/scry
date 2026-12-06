@@ -68,10 +68,14 @@ every option.
 | `data`      | csv / tsv / psv                                       | visidata           | visidata                       |
 | `fzf`       | `scry --fzf` file picker                              | fzf                | fzf                            |
 | `3d`        | stl / 3mf / obj / ply / gltf / step                   | f3d (several hundred MB) | f3d                      |
-| `media`     | audio progress, `-f` album art, ogg, mkv / webm / avi video | mpv (over 1 GB: pulls in LLVM) | mpv          |
+| `media`     | audio without plim (progress, `-f` album art, ogg), mkv / webm / avi video | mpv (over 1 GB: pulls in LLVM) | mpv          |
 | `quicklook` | rendered markdown for `scry -f` (macOS only)          | qlmarkdown (cask)  | none: Linux renders with pandoc |
 
 \* Recommended, so `--yes` installs these.
+
+Audio plays in [plim](https://github.com/pglockner/plim) when it's installed,
+with the cover art inline. The installer doesn't install it; download it from
+its [Releases page](https://github.com/pglockner/plim/releases).
 
 Distros don't all package everything. Debian and Ubuntu have no glow or viu,
 for example. When something can't be installed, the installer says so, and
@@ -154,7 +158,7 @@ table is for macOS; on Linux, every window is the file's default app instead
 | 3D models (stl, obj, step, ...)  | rendered image, inline    | rendered image, Quick Look window |
 | PDF                              | Quick Look window         | Preview.app                       |
 | HTML (html, htm, xhtml)          | highlighted source (bat)  | default browser (`open`)          |
-| Audio                            | plays (mpv, else afplay)  | mpv window with album art         |
+| Audio                            | plays (plim, else mpv, else afplay) | plim or mpv window with album art |
 | zip, jar, whl                    | file listing              | extract, open in Finder           |
 | tar, tar.gz, tar.bz2, tar.xz     | file listing              | extract, open in Finder           |
 
@@ -283,7 +287,7 @@ macOS tools:
 | Quick Look window, `open`, Finder | The file's default app, via `xdg-open`; folders open in your file manager |
 | Quick Look markdown (`-f`)        | Rendered by `pandoc` into a web page and opened in your browser |
 | `textutil` (rtf, doc, docx, odt)  | `pandoc`; `antiword` for `.doc`                            |
-| `afplay` (audio without mpv)      | `ffplay`, from ffmpeg                                      |
+| `afplay` (audio without plim or mpv) | `ffplay`, from ffmpeg                                   |
 | QuickTime Player (mp4, mov, m4v)  | `mpv`, or the default app without it                       |
 | `mdls`, `afinfo` (preview details) | `pdfinfo` (poppler) for page counts, `ffprobe` (ffmpeg) for audio and video |
 

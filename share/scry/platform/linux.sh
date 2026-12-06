@@ -7,7 +7,7 @@
 #   open, qlmanage      xdg-open (wslview under WSL)
 #   textutil            pandoc; antiword for .doc
 #   mdls, afinfo        pdfinfo (poppler), ffprobe (ffmpeg)
-#   afplay              ffplay (ffmpeg), when mpv isn't installed
+#   afplay              ffplay (ffmpeg), when neither plim nor mpv is installed
 #
 # Must stay compatible with bash 3.2 (the tests run it on macOS, too).
 
@@ -154,6 +154,6 @@ scry_platform_helpers() {
     scry_helper pandoc "rtf/docx/odt as text; markdown in the browser (-f)" "$SCRY_INSTALL pandoc"
     scry_helper antiword ".doc as text" "${SCRY_HINT_ANTIWORD:-$SCRY_INSTALL antiword}"
     scry_helper pdfinfo "page counts in pdf previews" "$SCRY_INSTALL $SCRY_POPPLER"
-    scry_helper ffprobe "audio/video details in previews; ffplay plays audio without mpv" \
+    scry_helper ffprobe "audio/video details in previews; ffplay plays audio without plim or mpv" \
         "$SCRY_INSTALL ffmpeg"
 }

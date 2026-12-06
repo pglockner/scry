@@ -82,6 +82,7 @@ expect_called() {
     bad "$2: no call '$1'" "$(cat "$LOG")"
 }
 expect_silent() { if grep -q "^$1 " "$LOG"; then bad "$2: $1 was called" "$(cat "$LOG")"; else ok; fi; }
+expect_no_call() { if grep -qF -- "$1" "$LOG"; then bad "$2: called '$1'" "$(cat "$LOG")"; else ok; fi; }
 # expect_tmp N DESC -- N temp dirs are left behind in $TMPDIR.
 expect_tmp() {
     local n
@@ -100,6 +101,8 @@ printf '<p>page</p>\n' > "$F/page.html"
 : > "$F/report.docx"
 : > "$F/old.doc"
 : > "$F/song.ogg"
+: > "$F/song.wav"
+: > "$F/song.mka"
 : > "$F/clip.mkv"
 : > "$F/clip.mp4"
 (cd "$F" && tar -cf a.tar.gz plain.txt)
@@ -123,6 +126,27 @@ run -f page.html;       expect_called "open -- page.html" "html -f -> default br
 run -p page.html;       expect_silent open "html preview opens nothing"
 run -e page.html;       expect_called "myed page.html" "-e html -> editor"
 run .;                  expect_out "notes.md" "dir -> ls"
+
+# --- audio: plim, else mpv, else afplay ---
+stub plim
+run song.ogg;           expect_called "plim -- song.ogg" "audio -> plim"; expect_silent mpv "plim comes before mpv"
+run -f song.ogg;        expect_called "plim --cover=window -- song.ogg" "audio -f -> plim's cover window"
+SSH="1.2.3.4 5 6.7.8.9 22" run -f song.ogg
+expect_no_call "--cover=window" "-f audio over ssh opens no cover window"; expect_called "plim -- song.ogg" "and plays in the terminal"
+run -p song.ogg;        expect_silent plim "audio preview plays nothing"
+run --doctor;           expect_out "ok       plim" "doctor checks plim"
+rm "$STUBS/mpv"
+run song.ogg
+expect_rc 0 "plim without mpv plays ogg"; expect_called "plim -- song.ogg" "ogg -> plim, not afplay"
+run -f song.ogg;        expect_called "plim --cover=window -- song.ogg" "-f needs no mpv with plim"
+rm "$STUBS/plim"
+run song.wav;           expect_called "afplay song.wav" "audio without plim or mpv -> afplay"
+run song.ogg song.mka
+expect_rc 1 "afplay can't play ogg or mka"; expect_silent afplay "and isn't tried"
+expect_out "afplay can't play Ogg or Matroska; install plim or mpv" "and scry says what plays them"
+run -f song.ogg;        expect_out "'mpv' not found" "-f audio without plim needs mpv"
+run --doctor;           expect_out "install: download it from https://github.com/pglockner/plim/releases" "doctor says where plim comes from"
+stub mpv
 
 # --- options ---
 run notes.md -f;        expect_called "qlmanage -p notes.md" "option after the file"
@@ -337,7 +361,14 @@ DISP="" run clip.mp4
 expect_silent mpv "no graphical session: video doesn't start a player"
 expect_out "codec_name=h264" "and shows its preview"
 expect_out "mpv --vo=tct 'clip.mp4'" "and offers terminal playback"
+stub plim
+run song.ogg;           expect_called "plim -- song.ogg" "audio -> plim"; expect_silent mpv "plim comes before mpv"
+run -f song.ogg;        expect_called "plim --cover=window -- song.ogg" "audio -f -> plim's cover window"
+DISP="" run -f song.ogg
+expect_no_call "--cover=window" "no graphical session: no cover window"; expect_called "plim -- song.ogg" "and plim plays in the terminal"
 rm "$STUBS/mpv"
+run song.ogg;           expect_called "plim -- song.ogg" "plim without mpv plays ogg"; expect_silent ffplay "and ffplay isn't needed"
+rm "$STUBS/plim"
 run clip.mp4;           expect_called "xdg-open clip.mp4" "video without mpv -> default app"
 run song.ogg;           expect_called "ffplay -nodisp -autoexit -loglevel error song.ogg" "audio without mpv -> ffplay"
 rm "$STUBS/ffplay"

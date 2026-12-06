@@ -10,7 +10,7 @@
 #   scry_pdf_pages FILE      print the page count, or nothing if unknown
 #   scry_audio_info FILE     print a few lines about an audio file (may be empty)
 #   scry_video_info FILE     the same for a video file
-#   scry_play_audio FILE     play audio when mpv isn't installed
+#   scry_play_audio FILE     play audio when neither plim nor mpv is installed
 #   scry_platform_helpers    declare this platform's helpers for --doctor
 #
 # Handlers call these instead of any OS-specific tool. Windows are opened
@@ -114,10 +114,10 @@ scry_video_info() {
 }
 
 scry_play_audio() {
-    # afplay can't decode Ogg containers.
+    # afplay can't open Ogg or Matroska containers.
     case "$(scry_lower "$1")" in
-        *.ogg|*.oga|*.opus)
-            echo "scry: afplay can't play Ogg; $SCRY_INSTALL mpv" >&2
+        *.ogg|*.oga|*.opus|*.mka)
+            echo "scry: afplay can't play Ogg or Matroska; install plim or mpv (scry --doctor says how)" >&2
             exit 1
             ;;
     esac

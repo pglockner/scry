@@ -1,21 +1,33 @@
 # shellcheck shell=bash
-scry_register audio "mp3 m4a wav aiff aif aac flac caf ogg oga opus" \
-    "mpv if installed, else $SCRY_AUDIO_FALLBACK_DESC (-f: mpv window with album art)"
-scry_helper mpv "audio playback with progress, album-art window (-f), ogg/opus, more video" \
+scry_register audio "mp3 m4a wav wave aiff aif aifc aac flac caf ogg oga opus mka mp2" \
+    "plim if installed, else mpv, else $SCRY_AUDIO_FALLBACK_DESC (-f: plim's cover-art window, else mpv's)"
+scry_helper plim "audio playback with inline cover art, ogg/opus, cover-art window (-f)" \
+    "download it from https://github.com/pglockner/plim/releases"
+scry_helper mpv "audio without plim (progress, album-art window with -f, ogg/opus), more video" \
     "$SCRY_INSTALL mpv"
 
-# Prefer mpv when installed: it shows a progress line and takes seek/pause
-# keys. Otherwise the platform's player, which is silent.
+# plim, then mpv: both show progress and take seek/pause keys, and plim
+# draws the cover art inline. Without either, the platform's player, which
+# is silent.
 scry_view_audio() {
-    if command -v mpv >/dev/null 2>&1; then
+    if command -v plim >/dev/null 2>&1; then
+        plim -- "$1"
+    elif command -v mpv >/dev/null 2>&1; then
         mpv --no-video -- "$1"
     else
         scry_play_audio "$1"
     fi
 }
 
-# mpv's defaults: a window showing embedded album art, if any.
+# A window showing the embedded cover art, if any: plim's, else mpv's.
+# plim plays in the terminal while its window is open, and closes it when
+# done.
 scry_full_audio() {
+    if command -v plim >/dev/null 2>&1; then
+        scry_need_window
+        plim --cover=window -- "$1"
+        return
+    fi
     scry_require mpv
     mpv -- "$1"
 }
