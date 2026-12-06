@@ -8,28 +8,38 @@ scry_helper mpv "audio without plim (progress, album-art window with -f, ogg/opu
 
 # plim, then mpv: both show progress and take seek/pause keys, and plim
 # draws the cover art inline. Without either, the platform's player, which
-# is silent.
-scry_view_audio() {
+# is silent. Neighboring sound files come here together, and play in one
+# run of plim or mpv, so one key quits them all; the platform's player
+# takes them one at a time.
+scry_view_many_audio() {
     if command -v plim >/dev/null 2>&1; then
-        plim -- "$1"
+        plim -- "$@"
     elif command -v mpv >/dev/null 2>&1; then
-        mpv --no-video -- "$1"
+        mpv --no-video -- "$@"
     else
-        scry_play_audio "$1"
+        scry_each scry_play_audio "$@"
     fi
+}
+
+scry_view_audio() {
+    scry_view_many_audio "$1"
 }
 
 # A window showing the embedded cover art, if any: plim's, else mpv's.
 # plim plays in the terminal while its window is open, and closes it when
 # done.
-scry_full_audio() {
+scry_full_many_audio() {
     if command -v plim >/dev/null 2>&1; then
         scry_need_window
-        plim --cover=window -- "$1"
+        plim --cover=window -- "$@"
         return
     fi
     scry_require mpv
-    mpv -- "$1"
+    mpv -- "$@"
+}
+
+scry_full_audio() {
+    scry_full_many_audio "$1"
 }
 
 # plim's tags-only mode: prints the file's tags, format and duration and

@@ -123,7 +123,7 @@ cmd | scry
 
 | Invocation           | What it does                                                          |
 | -------------------- | --------------------------------------------------------------------- |
-| `scry FILE...`       | View each file with the viewer for its extension                      |
+| `scry FILE...`       | View each file with the viewer for its extension; neighboring sound files play in one run of plim or mpv, so one key quits them all |
 | `scry DIR`           | List the directory (`ls -la`)                                         |
 | `cmd \| scry`        | Read piped stdin like `cat`, through `bat` if it's installed          |
 | `scry -`             | The same, as a file argument (`scry a.md - b.md`)                     |
@@ -334,6 +334,9 @@ place of the view when it's defined:
   show a short summary, so a handler is never run interactively inside a
   preview pane by accident.
 - `scry_edit_<name>` for `-e`. Without one, `-e` shows the normal view.
+- `scry_view_many_<name>` (and `scry_full_many_<name>` for `-f`) takes
+  several files at once: neighboring files of that type on the command line
+  come to it together instead of one by one.
 
 ```bash
 # ~/.config/scry/handlers/json.sh

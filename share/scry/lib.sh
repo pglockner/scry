@@ -214,6 +214,25 @@ scry_cleanup() {
     fi
 }
 
+# scry_each FUNC FILE... -- for a scry_view_many_* whose viewer takes one
+# file at a time: FUNC FILE for each, in turn, each as if given alone, so
+# one that fails (or exits) doesn't stop the rest. Fails if any failed.
+scry_each() {
+    local fn="$1" f rc=0
+    shift
+    for f; do
+        set +e
+        (
+            set -e
+            "$fn" "$f"
+        )
+        # shellcheck disable=SC2181  # `( ... ) || rc=1` would turn off set -e inside
+        [ "$?" -eq 0 ] || rc=1
+        set -e
+    done
+    return "$rc"
+}
+
 # --- Windows ---
 # Everything scry shows outside the terminal (an app, a Quick Look window, a
 # video player) goes through the four functions below. Each first checks
