@@ -64,18 +64,21 @@ every option.
 | Group       | Enables                                               | macOS (Homebrew)   | Linux (your distro's packages) |
 | ----------- | ----------------------------------------------------- | ------------------ | ------------------------------ |
 | `core`*     | text/code, yaml, markdown, images                     | bat, glow, viu     | bat, glow, viu                 |
+| `plim`*     | audio: plays with inline cover art, tags in previews, `-f` cover window, ogg | plim (a few MB) | not packaged: see below |
 | `linux`*    | documents, pdf page counts, media details, opening files in their app | built into macOS | pandoc, antiword, poppler, ffmpeg, xdg-utils (wslu on WSL), file, column |
 | `data`      | csv / tsv / psv                                       | visidata           | visidata                       |
 | `fzf`       | `scry --fzf` file picker                              | fzf                | fzf                            |
 | `3d`        | stl / 3mf / obj / ply / gltf / step                   | f3d (several hundred MB) | f3d                      |
-| `media`     | audio without plim (progress, `-f` album art, ogg), mkv / webm / avi video | mpv (over 1 GB: pulls in LLVM) | mpv          |
+| `media`     | mkv / webm / avi video, and audio without plim | mpv (over 1 GB: pulls in LLVM) | mpv          |
 | `quicklook` | rendered markdown for `scry -f` (macOS only)          | qlmarkdown (cask)  | none: Linux renders with pandoc |
 
 \* Recommended, so `--yes` installs these.
 
-Audio plays in [plim](https://github.com/pglockner/plim) when it's installed,
-with the cover art inline. The installer doesn't install it; download it from
-its [Releases page](https://github.com/pglockner/plim/releases).
+Audio plays in [plim](https://github.com/pglockner/plim) when it's installed.
+On macOS the installer gets it from its Homebrew tap. Linux distros don't
+package it: download it from its
+[Releases page](https://github.com/pglockner/plim/releases), or, if you use
+Homebrew there, run `brew install pglockner/tap/plim`.
 
 Distros don't all package everything. Debian and Ubuntu have no glow or viu,
 for example. When something can't be installed, the installer says so, and
@@ -91,7 +94,7 @@ the helpers you want:
 
 ```sh
 brew bundle --file=Brewfile            # core: bat, glow, viu
-brew bundle --file=Brewfile.data       # also .fzf, .3d, .media
+brew bundle --file=Brewfile.data       # also .plim, .fzf, .3d, .media
 ```
 
 For `quicklook`, use `./install.sh --with quicklook`, because macOS doesn't

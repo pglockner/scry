@@ -1,8 +1,9 @@
 # shellcheck shell=bash
 scry_register audio "mp3 m4a wav wave aiff aif aifc aac flac caf ogg oga opus mka mp2" \
     "plim if installed, else mpv, else $SCRY_AUDIO_FALLBACK_DESC (-f: plim's cover-art window, else mpv's)"
+: "${SCRY_HINT_PLIM:=download it from https://github.com/pglockner/plim/releases, or with Homebrew: brew install pglockner/tap/plim}"
 scry_helper plim "audio playback with inline cover art, ogg/opus, cover-art window (-f)" \
-    "download it from https://github.com/pglockner/plim/releases"
+    "$SCRY_HINT_PLIM"
 scry_helper mpv "audio without plim (progress, album-art window with -f, ogg/opus), more video" \
     "$SCRY_INSTALL mpv"
 
@@ -34,7 +35,8 @@ scry_full_many_audio() {
         plim --cover=window -- "$@"
         return
     fi
-    scry_require mpv
+    command -v mpv >/dev/null 2>&1 \
+        || scry_require plim "$SCRY_HINT_PLIM  (or mpv: $SCRY_INSTALL mpv)"
     mpv -- "$@"
 }
 

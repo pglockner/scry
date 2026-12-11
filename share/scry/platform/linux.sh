@@ -33,6 +33,7 @@ elif command -v apk >/dev/null 2>&1; then
     SCRY_INSTALL="sudo apk add"
 elif command -v brew >/dev/null 2>&1; then
     SCRY_INSTALL="brew install"
+    SCRY_HINT_PLIM="brew install pglockner/tap/plim"
     SCRY_POPPLER=poppler
     SCRY_HINT_ANTIWORD="antiword isn't in Homebrew; install it from your distro's packages"
 else

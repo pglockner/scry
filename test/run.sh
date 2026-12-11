@@ -176,9 +176,9 @@ run song.wav -- -loud.wav
 expect_seq "afplay afplay" "afplay takes sound files one at a time"; expect_called "afplay ./-loud.wav" "dash-leading names as paths"
 run song.ogg song.mka
 expect_rc 1 "afplay can't play ogg or mka"; expect_silent afplay "and isn't tried"
-expect_out "afplay can't play Ogg or Matroska; install plim or mpv" "and scry says what plays them"
-run -f song.ogg;        expect_out "'mpv' not found" "-f audio without plim needs mpv"
-run --doctor;           expect_out "install: download it from https://github.com/pglockner/plim/releases" "doctor says where plim comes from"
+expect_out "afplay can't play Ogg or Matroska; install plim: brew install pglockner/tap/plim" "and scry says what plays them"
+run -f song.ogg;        expect_out "'plim' not found. brew install pglockner/tap/plim  (or mpv: brew install mpv)" "-f audio without plim or mpv suggests plim"
+run --doctor;           expect_out "install: brew install pglockner/tap/plim" "doctor says where plim comes from"
 stub mpv; rm "$STUBS/afinfo"
 run song.ogg song.wav;  expect_called "mpv --no-video -- song.ogg song.wav" "without plim, sound files group into mpv"
 
@@ -421,6 +421,7 @@ rm "$STUBS/ffplay"
 run song.ogg
 expect_rc 1 "audio without mpv or ffplay fails"
 expect_out "'mpv' not found. sudo apt install mpv" "and says what to install"
+run --doctor;           expect_out "install: download it from https://github.com/pglockner/plim/releases" "no distro has plim; the hint says where to get it"
 stub ffplay; stub mpv
 run song.ogg song.wav;  expect_called "mpv --no-video -- song.ogg song.wav" "without plim, sound files group into mpv"
 
@@ -451,6 +452,31 @@ run --doctor
 expect_out "install: brew install pandoc" "Homebrew-only hints use brew"
 expect_out "antiword isn't in Homebrew" "but not for antiword, which it lacks"
 rm "$STUBS/brew"; stub apt-get; stub antiword; stub pandoc
+
+# --- installer ---
+# A dry run, as if on $1 (Darwin or Linux) with Homebrew and, on Linux, apt.
+install_dry() {
+    local os="$1"
+    shift
+    stub uname "echo $os"
+    out="$(env -i PATH="$STUBS:$SYSBIN" HOME="$WORK" TMPDIR="$T" \
+        "$BASH_UNDER_TEST" "$ROOT/install.sh" --dry-run "$@" 2>&1 < /dev/null)"
+    rc=$?
+    rm "$STUBS/uname"
+}
+PLATFORM=installer
+for b in bash id grep; do [ -e "$SYSBIN/$b" ] || ln -s "$(command -v "$b")" "$SYSBIN/$b"; done
+stub brew
+install_dry Darwin --yes
+expect_rc 0 "macOS dry run"; expect_out "bundle --file=Brewfile.plim" "macOS: plim is a recommended helper"
+# Homebrew ignores a third-party tap's formula unless it's named in full and trusted.
+out="$(cat Brewfile.plim)"; expect_out 'brew "pglockner/tap/plim", trusted: true' "plim comes from its tap, trusted"
+install_dry Linux --yes
+expect_rc 0 "Linux dry run"
+case "$out" in *"Installing helpers:"*plim*"scry helpers"*|*Brewfile.plim*) bad "Linux: no distro has plim, so it isn't installed" "$out" ;; *) ok ;; esac
+install_dry Linux --with plim
+expect_rc 2 "Linux: --with plim is refused"; expect_out "the plim helpers aren't for Linux" "and says why"
+rm "$STUBS/brew"
 
 # --- detection ---
 case "$(uname -s)" in Darwin) host=darwin ;; *) host=linux ;; esac
