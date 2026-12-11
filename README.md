@@ -64,14 +64,21 @@ every option.
 | Group       | Enables                                               | macOS (Homebrew)   | Linux (your distro's packages) |
 | ----------- | ----------------------------------------------------- | ------------------ | ------------------------------ |
 | `core`*     | text/code, yaml, markdown, images                     | bat, glow, viu     | bat, glow, viu                 |
+| `plim`*     | audio: plays with inline cover art, tags in previews, `-f` cover window, ogg | plim (a few MB) | not packaged: see below |
 | `linux`*    | documents, pdf page counts, media details, opening files in their app | built into macOS | pandoc, antiword, poppler, ffmpeg, xdg-utils (wslu on WSL), file, column |
 | `data`      | csv / tsv / psv                                       | visidata           | visidata                       |
 | `fzf`       | `scry --fzf` file picker                              | fzf                | fzf                            |
 | `3d`        | stl / 3mf / obj / ply / gltf / step                   | f3d (several hundred MB) | f3d                      |
-| `media`     | audio progress, `-f` album art, ogg, mkv / webm / avi video | mpv (over 1 GB: pulls in LLVM) | mpv          |
+| `media`     | mkv / webm / avi video, and audio without plim | mpv (over 1 GB: pulls in LLVM) | mpv          |
 | `quicklook` | rendered markdown for `scry -f` (macOS only)          | qlmarkdown (cask)  | none: Linux renders with pandoc |
 
 \* Recommended, so `--yes` installs these.
+
+Audio plays in [plim](https://github.com/pglockner/plim) when it's installed.
+On macOS the installer gets it from its Homebrew tap. Linux distros don't
+package it: download it from its
+[Releases page](https://github.com/pglockner/plim/releases), or, if you use
+Homebrew there, run `brew install pglockner/tap/plim`.
 
 Distros don't all package everything. Debian and Ubuntu have no glow or viu,
 for example. When something can't be installed, the installer says so, and
@@ -87,7 +94,7 @@ the helpers you want:
 
 ```sh
 brew bundle --file=Brewfile            # core: bat, glow, viu
-brew bundle --file=Brewfile.data       # also .fzf, .3d, .media
+brew bundle --file=Brewfile.data       # also .plim, .fzf, .3d, .media
 ```
 
 For `quicklook`, use `./install.sh --with quicklook`, because macOS doesn't
@@ -119,7 +126,7 @@ cmd | scry
 
 | Invocation           | What it does                                                          |
 | -------------------- | --------------------------------------------------------------------- |
-| `scry FILE...`       | View each file with the viewer for its extension                      |
+| `scry FILE...`       | View each file with the viewer for its extension; neighboring sound files play in one run of plim or mpv, so one key quits them all |
 | `scry DIR`           | List the directory (`ls -la`)                                         |
 | `cmd \| scry`        | Read piped stdin like `cat`, through `bat` if it's installed          |
 | `scry -`             | The same, as a file argument (`scry a.md - b.md`)                     |
@@ -154,7 +161,7 @@ table is for macOS; on Linux, every window is the file's default app instead
 | 3D models (stl, obj, step, ...)  | rendered image, inline    | rendered image, Quick Look window |
 | PDF                              | Quick Look window         | Preview.app                       |
 | HTML (html, htm, xhtml)          | highlighted source (bat)  | default browser (`open`)          |
-| Audio                            | plays (mpv, else afplay)  | mpv window with album art         |
+| Audio                            | plays (plim, else mpv, else afplay) | plim or mpv window with album art |
 | zip, jar, whl                    | file listing              | extract, open in Finder           |
 | tar, tar.gz, tar.bz2, tar.xz     | file listing              | extract, open in Finder           |
 
@@ -244,7 +251,7 @@ What each type shows:
 | CSV / TSV / PSV                   | first 30 rows as aligned columns                           |
 | zip, tar, rtf / doc / docx / odt  | file listing / converted text                              |
 | PDF, audio, video                 | a short summary (kind, size, pages or duration); nothing plays or opens |
-| Audio, with mpv installed         | the summary plus the file's tags (artist, album, title...) |
+| Audio, with plim or mpv installed | the summary plus the file's tags (artist, album, title...), from `plim --info`, else mpv |
 | Anything from a handler with no preview function | a short summary, so nothing interactive ever runs in a preview pane |
 
 `--preview` overrides `-f`, and combines with `-A`
@@ -283,7 +290,7 @@ macOS tools:
 | Quick Look window, `open`, Finder | The file's default app, via `xdg-open`; folders open in your file manager |
 | Quick Look markdown (`-f`)        | Rendered by `pandoc` into a web page and opened in your browser |
 | `textutil` (rtf, doc, docx, odt)  | `pandoc`; `antiword` for `.doc`                            |
-| `afplay` (audio without mpv)      | `ffplay`, from ffmpeg                                      |
+| `afplay` (audio without plim or mpv) | `ffplay`, from ffmpeg                                   |
 | QuickTime Player (mp4, mov, m4v)  | `mpv`, or the default app without it                       |
 | `mdls`, `afinfo` (preview details) | `pdfinfo` (poppler) for page counts, `ffprobe` (ffmpeg) for audio and video |
 
@@ -330,6 +337,9 @@ place of the view when it's defined:
   show a short summary, so a handler is never run interactively inside a
   preview pane by accident.
 - `scry_edit_<name>` for `-e`. Without one, `-e` shows the normal view.
+- `scry_view_many_<name>` (and `scry_full_many_<name>` for `-f`) takes
+  several files at once: neighboring files of that type on the command line
+  come to it together instead of one by one.
 
 ```bash
 # ~/.config/scry/handlers/json.sh

@@ -5,12 +5,13 @@
 #   SCRY_INSTALL             install-command prefix for hints ("brew install")
 #   SCRY_DOCTOR_NOTE         extra line for `scry --doctor`, or empty
 #   SCRY_*_DESC              what this platform uses, for `scry -h`
-#   SCRY_HINT_GLOW, _VIU     optional: hints for when SCRY_INSTALL can't get them
+#   SCRY_HINT_GLOW, _VIU, _PLIM  optional: hints for when "SCRY_INSTALL NAME"
+#                            can't get them
 #   scry_doc_to_text FILE    print an rtf/doc/docx/odt file as plain text
 #   scry_pdf_pages FILE      print the page count, or nothing if unknown
 #   scry_audio_info FILE     print a few lines about an audio file (may be empty)
 #   scry_video_info FILE     the same for a video file
-#   scry_play_audio FILE     play audio when mpv isn't installed
+#   scry_play_audio FILE     play audio when neither plim nor mpv is installed
 #   scry_platform_helpers    declare this platform's helpers for --doctor
 #
 # Handlers call these instead of any OS-specific tool. Windows are opened
@@ -26,6 +27,7 @@
 # Must stay compatible with bash 3.2.
 
 SCRY_INSTALL="brew install"
+SCRY_HINT_PLIM="brew install pglockner/tap/plim"
 SCRY_DOCTOR_NOTE="Bundled with macOS (not checked): qlmanage, textutil, tar, afplay, afinfo, mdls, open"
 SCRY_WINDOW_DESC="Quick Look window"
 SCRY_MARKDOWN_DESC="Quick Look window"
@@ -114,10 +116,10 @@ scry_video_info() {
 }
 
 scry_play_audio() {
-    # afplay can't decode Ogg containers.
+    # afplay can't open Ogg or Matroska containers.
     case "$(scry_lower "$1")" in
-        *.ogg|*.oga|*.opus)
-            echo "scry: afplay can't play Ogg; $SCRY_INSTALL mpv" >&2
+        *.ogg|*.oga|*.opus|*.mka)
+            echo "scry: afplay can't play Ogg or Matroska; install plim: $SCRY_HINT_PLIM" >&2
             exit 1
             ;;
     esac

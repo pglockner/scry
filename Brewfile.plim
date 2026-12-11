@@ -1,0 +1,6 @@
+# Audio: plays in the terminal with inline cover art, shows tags in previews,
+# and opens a cover-art window under `scry -f`.
+# plim comes from its author's own tap. Homebrew only loads formulae from
+# taps you trust; `trusted: true` trusts this one formula, not the whole tap.
+# Install with: ./install.sh --with plim   (or: brew bundle --file=Brewfile.plim)
+brew "pglockner/tap/plim", trusted: true

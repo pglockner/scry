@@ -82,6 +82,13 @@ expect_called() {
     bad "$2: no call '$1'" "$(cat "$LOG")"
 }
 expect_silent() { if grep -q "^$1 " "$LOG"; then bad "$2: $1 was called" "$(cat "$LOG")"; else ok; fi; }
+expect_no_call() { if grep -qF -- "$1" "$LOG"; then bad "$2: called '$1'" "$(cat "$LOG")"; else ok; fi; }
+# expect_seq "NAME..." DESC -- the stubs called, in order, are exactly NAME...
+expect_seq() {
+    local got
+    got="$(cut -d' ' -f1 "$LOG" | tr '\n' ' ')"
+    if [ "$got" = "$1 " ]; then ok; else bad "$2: called '$got', want '$1'" "$(cat "$LOG")"; fi
+}
 # expect_tmp N DESC -- N temp dirs are left behind in $TMPDIR.
 expect_tmp() {
     local n
@@ -100,6 +107,9 @@ printf '<p>page</p>\n' > "$F/page.html"
 : > "$F/report.docx"
 : > "$F/old.doc"
 : > "$F/song.ogg"
+: > "$F/song.wav"
+: > "$F/song.mka"
+: > "$F/-loud.wav"
 : > "$F/clip.mkv"
 : > "$F/clip.mp4"
 (cd "$F" && tar -cf a.tar.gz plain.txt)
@@ -123,6 +133,54 @@ run -f page.html;       expect_called "open -- page.html" "html -f -> default br
 run -p page.html;       expect_silent open "html preview opens nothing"
 run -e page.html;       expect_called "myed page.html" "-e html -> editor"
 run .;                  expect_out "notes.md" "dir -> ls"
+
+# --- audio: plim, else mpv, else afplay ---
+PLIM_INFO='case "$1" in --info) echo "Title: Silence" ;; esac'
+PLIM_NO_INFO='case "$1" in --info) echo "error: unexpected argument --info" >&2; exit 2 ;; esac'
+stub plim "$PLIM_INFO"
+run song.ogg;           expect_called "plim -- song.ogg" "audio -> plim"; expect_silent mpv "plim comes before mpv"
+run -f song.ogg;        expect_called "plim --cover=window -- song.ogg" "audio -f -> plim's cover window"
+SSH="1.2.3.4 5 6.7.8.9 22" run -f song.ogg
+expect_no_call "--cover=window" "-f audio over ssh opens no cover window"; expect_called "plim -- song.ogg" "and plays in the terminal"
+run -p song.ogg;        expect_out "Title: Silence" "audio preview shows plim's info"
+expect_no_call "plim -- " "and plays nothing"; expect_silent mpv "and doesn't ask mpv"
+run --doctor;           expect_out "ok       plim" "doctor checks plim"
+# Neighboring sound files play in one player run.
+run song.ogg song.wav song.mka
+expect_called "plim -- song.ogg song.wav song.mka" "three sound files -> one plim run"; expect_seq "plim" "and no other"
+run song.ogg plain.txt song.wav song.mka
+expect_seq "plim bat plim" "sound, text, sound, sound -> plim, bat, plim"
+expect_called "plim -- song.ogg" "the first on its own"; expect_called "plim -- song.wav song.mka" "the last two together"
+run song.ogg gone.mp3 song.wav
+expect_rc 1 "a missing file among sound files fails the run"; expect_out "gone.mp3: No such file" "and says so"
+expect_seq "plim plim" "and the files around it still play"
+run -f song.ogg song.wav; expect_called "plim --cover=window -- song.ogg song.wav" "-f: one cover window for the group"
+run -p song.ogg song.wav; expect_no_call "song.ogg song.wav" "previews never group"
+run -e song.ogg song.wav; expect_seq "plim plim" "-e never groups"
+stub fzf 'cat > /dev/null; printf "./song.ogg\n./song.wav\n"'
+run --fzf;              expect_called "plim -- ./song.ogg ./song.wav" "sound files picked in fzf -> one plim run"
+stub fzf
+stub plim 'exit 3'
+run song.ogg song.wav;  expect_rc 1 "a grouped player that fails fails the run"
+stub plim "$PLIM_NO_INFO"   # plim 0.4.0 has no --info
+run -p song.ogg;        expect_called "mpv --ao=null" "a plim without --info: preview asks mpv"
+case "$out" in *unexpected*) bad "and plim's error isn't shown" "$out" ;; *) ok ;; esac
+rm "$STUBS/mpv"; stub afinfo 'echo "estimated duration: 1.000000 sec"'
+run -p song.ogg;        expect_out "estimated duration" "a plim without --info and no mpv: preview asks afinfo"
+run song.ogg
+expect_rc 0 "plim without mpv plays ogg"; expect_called "plim -- song.ogg" "ogg -> plim, not afplay"
+run -f song.ogg;        expect_called "plim --cover=window -- song.ogg" "-f needs no mpv with plim"
+rm "$STUBS/plim"
+run song.wav;           expect_called "afplay song.wav" "audio without plim or mpv -> afplay"
+run song.wav -- -loud.wav
+expect_seq "afplay afplay" "afplay takes sound files one at a time"; expect_called "afplay ./-loud.wav" "dash-leading names as paths"
+run song.ogg song.mka
+expect_rc 1 "afplay can't play ogg or mka"; expect_silent afplay "and isn't tried"
+expect_out "afplay can't play Ogg or Matroska; install plim: brew install pglockner/tap/plim" "and scry says what plays them"
+run -f song.ogg;        expect_out "'plim' not found. brew install pglockner/tap/plim  (or mpv: brew install mpv)" "-f audio without plim or mpv suggests plim"
+run --doctor;           expect_out "install: brew install pglockner/tap/plim" "doctor says where plim comes from"
+stub mpv; rm "$STUBS/afinfo"
+run song.ogg song.wav;  expect_called "mpv --no-video -- song.ogg song.wav" "without plim, sound files group into mpv"
 
 # --- options ---
 run notes.md -f;        expect_called "qlmanage -p notes.md" "option after the file"
@@ -337,14 +395,35 @@ DISP="" run clip.mp4
 expect_silent mpv "no graphical session: video doesn't start a player"
 expect_out "codec_name=h264" "and shows its preview"
 expect_out "mpv --vo=tct 'clip.mp4'" "and offers terminal playback"
+stub plim "$PLIM_INFO"
+run song.ogg;           expect_called "plim -- song.ogg" "audio -> plim"; expect_silent mpv "plim comes before mpv"
+run -f song.ogg;        expect_called "plim --cover=window -- song.ogg" "audio -f -> plim's cover window"
+DISP="" run -f song.ogg
+expect_no_call "--cover=window" "no graphical session: no cover window"; expect_called "plim -- song.ogg" "and plim plays in the terminal"
+run song.ogg song.wav song.mka
+expect_called "plim -- song.ogg song.wav song.mka" "three sound files -> one plim run"
+run song.ogg plain.txt song.wav song.mka
+expect_seq "plim batcat plim" "sound, text, sound, sound -> plim, bat (batcat here), plim"
+expect_called "plim -- song.wav song.mka" "the last two in one plim run"
+run -p song.ogg;        expect_out "Title: Silence" "audio preview shows plim's info"
+expect_silent mpv "and doesn't ask mpv"; expect_silent ffprobe "or ffprobe"
+stub plim "$PLIM_NO_INFO"
+run -p song.ogg;        expect_called "mpv --ao=null" "a plim without --info: preview asks mpv"
 rm "$STUBS/mpv"
+run -p song.ogg;        expect_called "ffprobe" "and ffprobe without mpv"
+case "$out" in *unexpected*) bad "and plim's error isn't shown" "$out" ;; *) ok ;; esac
+run song.ogg;           expect_called "plim -- song.ogg" "plim without mpv plays ogg"; expect_silent ffplay "and ffplay isn't needed"
+rm "$STUBS/plim"
 run clip.mp4;           expect_called "xdg-open clip.mp4" "video without mpv -> default app"
 run song.ogg;           expect_called "ffplay -nodisp -autoexit -loglevel error song.ogg" "audio without mpv -> ffplay"
+run song.ogg song.wav;  expect_seq "ffplay ffplay" "ffplay takes sound files one at a time"
 rm "$STUBS/ffplay"
 run song.ogg
 expect_rc 1 "audio without mpv or ffplay fails"
 expect_out "'mpv' not found. sudo apt install mpv" "and says what to install"
+run --doctor;           expect_out "install: download it from https://github.com/pglockner/plim/releases" "no distro has plim; the hint says where to get it"
 stub ffplay; stub mpv
+run song.ogg song.wav;  expect_called "mpv --no-video -- song.ogg song.wav" "without plim, sound files group into mpv"
 
 # --- previews ---
 run -p doc.pdf clip.mp4 report.docx
@@ -373,6 +452,31 @@ run --doctor
 expect_out "install: brew install pandoc" "Homebrew-only hints use brew"
 expect_out "antiword isn't in Homebrew" "but not for antiword, which it lacks"
 rm "$STUBS/brew"; stub apt-get; stub antiword; stub pandoc
+
+# --- installer ---
+# A dry run, as if on $1 (Darwin or Linux) with Homebrew and, on Linux, apt.
+install_dry() {
+    local os="$1"
+    shift
+    stub uname "echo $os"
+    out="$(env -i PATH="$STUBS:$SYSBIN" HOME="$WORK" TMPDIR="$T" \
+        "$BASH_UNDER_TEST" "$ROOT/install.sh" --dry-run "$@" 2>&1 < /dev/null)"
+    rc=$?
+    rm "$STUBS/uname"
+}
+PLATFORM=installer
+for b in bash id grep; do [ -e "$SYSBIN/$b" ] || ln -s "$(command -v "$b")" "$SYSBIN/$b"; done
+stub brew
+install_dry Darwin --yes
+expect_rc 0 "macOS dry run"; expect_out "bundle --file=Brewfile.plim" "macOS: plim is a recommended helper"
+# Homebrew ignores a third-party tap's formula unless it's named in full and trusted.
+out="$(cat Brewfile.plim)"; expect_out 'brew "pglockner/tap/plim", trusted: true' "plim comes from its tap, trusted"
+install_dry Linux --yes
+expect_rc 0 "Linux dry run"
+case "$out" in *"Installing helpers:"*plim*"scry helpers"*|*Brewfile.plim*) bad "Linux: no distro has plim, so it isn't installed" "$out" ;; *) ok ;; esac
+install_dry Linux --with plim
+expect_rc 2 "Linux: --with plim is refused"; expect_out "the plim helpers aren't for Linux" "and says why"
+rm "$STUBS/brew"
 
 # --- detection ---
 case "$(uname -s)" in Darwin) host=darwin ;; *) host=linux ;; esac

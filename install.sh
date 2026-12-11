@@ -26,19 +26,22 @@ DRY_RUN=0 YES=0 HELPERS=1 UNINSTALL=0 WITH=""
 # Helper groups, in the order they're offered:
 #   NAME  OS (any, darwin, linux)  RECOMMENDED (y/n)  WHAT IT ENABLES
 HELPER_GROUPS='core      any    y  markdown, images, syntax highlighting (bat, glow, viu)
+plim      darwin y  audio with cover art, ogg, tags in previews (plim, a few MB)
 linux     linux  y  documents, pdf page counts, media details, opening files in apps (pandoc, poppler, ffmpeg, xdg-utils)
 data      any    n  csv / tsv / psv tables (visidata)
 fzf       any    n  scry --fzf, a file picker with live previews (fzf)
 3d        any    n  3D model previews (f3d, several hundred MB)
-media     any    n  audio with progress, album art, ogg, mkv / webm / avi video (mpv; over 1 GB from Homebrew)
+media     any    n  mkv / webm / avi video, and audio without plim (mpv; over 1 GB from Homebrew)
 quicklook darwin n  rendered markdown in scry -f windows (QLMarkdown)'
 
 # What a group installs from a distro's package manager: the program scry
 # looks for, then the package names to try, first one found wins (names
 # differ between distros). Homebrew installs a group from its Brewfile.
+# No distro packages plim, so it has no names here and its group is macOS-only.
 PACKAGES='core   bat      bat
 core   glow     glow
 core   viu      viu
+plim   plim
 linux  xdg-open xdg-utils
 linux  file     file
 linux  column   bsdextrautils util-linux

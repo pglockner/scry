@@ -7,7 +7,7 @@
 #   open, qlmanage      xdg-open (wslview under WSL)
 #   textutil            pandoc; antiword for .doc
 #   mdls, afinfo        pdfinfo (poppler), ffprobe (ffmpeg)
-#   afplay              ffplay (ffmpeg), when mpv isn't installed
+#   afplay              ffplay (ffmpeg), when neither plim nor mpv is installed
 #
 # Must stay compatible with bash 3.2 (the tests run it on macOS, too).
 
@@ -33,6 +33,7 @@ elif command -v apk >/dev/null 2>&1; then
     SCRY_INSTALL="sudo apk add"
 elif command -v brew >/dev/null 2>&1; then
     SCRY_INSTALL="brew install"
+    SCRY_HINT_PLIM="brew install pglockner/tap/plim"
     SCRY_POPPLER=poppler
     SCRY_HINT_ANTIWORD="antiword isn't in Homebrew; install it from your distro's packages"
 else
@@ -154,6 +155,6 @@ scry_platform_helpers() {
     scry_helper pandoc "rtf/docx/odt as text; markdown in the browser (-f)" "$SCRY_INSTALL pandoc"
     scry_helper antiword ".doc as text" "${SCRY_HINT_ANTIWORD:-$SCRY_INSTALL antiword}"
     scry_helper pdfinfo "page counts in pdf previews" "$SCRY_INSTALL $SCRY_POPPLER"
-    scry_helper ffprobe "audio/video details in previews; ffplay plays audio without mpv" \
+    scry_helper ffprobe "audio/video details in previews; ffplay plays audio without plim or mpv" \
         "$SCRY_INSTALL ffmpeg"
 }
